@@ -1,6 +1,6 @@
 """Authentication, session verification, and profile endpoints."""
 
-from flask import Blueprint, current_app, g, make_response, request, send_file
+from flask import Blueprint, current_app, g, request
 
 from app.extensions import db
 from app.models import User
@@ -15,12 +15,13 @@ from app.services import (
     AuditServiceError,
     AuthServiceError,
     authenticate_user,
+    build_private_file_response,
     create_user_session,
     delete_user_profile_photo,
     ensure_session_csrf_token,
+    get_user_profile_photo_stream,
     record_audit_event,
     register_user,
-    resolve_user_profile_photo_path,
     revoke_session,
     update_user_profile,
     upload_user_profile_photo,
@@ -239,23 +240,27 @@ def upload_profile_photo():
 @require_auth
 def get_profile_photo():
     """Serve the authenticated user's private profile photo with strict security headers."""
-    photo_path = resolve_user_profile_photo_path(g.current_user.profile_photo_path)
-    if photo_path is None:
+    try:
+        photo_result = get_user_profile_photo_stream(g.current_user)
+    except AuthServiceError as err:
+        return error_response(
+            message=err.message,
+            status_code=err.status_code,
+            code=err.code,
+        )
+
+    if photo_result is None:
         return error_response(
             message="Profile photo not found.",
             status_code=404,
             code="PHOTO_NOT_FOUND",
         )
 
-    mime = "image/png" if photo_path.suffix.lower() == ".png" else "image/jpeg"
-    response = make_response(
-        send_file(
-            photo_path,
-            mimetype=mime,
-            as_attachment=False,
-            conditional=False,
-            max_age=0,
-        )
+    stored, mime = photo_result
+    response = build_private_file_response(
+        stored=stored,
+        mimetype=mime,
+        as_attachment=False,
     )
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"

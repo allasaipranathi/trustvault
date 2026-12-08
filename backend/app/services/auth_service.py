@@ -17,6 +17,14 @@ from app.extensions import db
 from app.models import User, UserSession
 from app.models.user import utcnow
 from app.services.audit_service import record_audit_event
+from app.services.storage_service import (
+    StorageServiceError,
+    StoredObjectStream,
+    delete_private_object_quietly,
+    open_private_object,
+    put_private_object,
+    resolve_existing_local_path,
+)
 from app.services.notification_service import create_admin_system_notifications
 
 EMAIL_REGEX = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
@@ -437,17 +445,42 @@ def _remove_photo_quietly(target_path: Path | None) -> None:
 
 
 def resolve_user_profile_photo_path(storage_key: str | None) -> Path | None:
-    """Resolve an existing stored profile photo safely inside private storage."""
+    """Resolve an existing stored profile photo safely inside local private storage."""
     if not storage_key or not _PHOTO_STORAGE_KEY_RE.match(storage_key):
         return None
-    root = _resolve_profile_photo_root()
-    candidate = root / storage_key
-    if candidate.is_symlink():
+    try:
+        return resolve_existing_local_path(
+            storage_key=storage_key,
+            local_dir=current_app.config.get("PROFILE_PHOTO_STORAGE_DIR"),
+            not_found_message="Profile photo not found.",
+            not_found_code="PHOTO_NOT_FOUND",
+        )
+    except StorageServiceError:
         return None
-    resolved = candidate.resolve()
-    if not resolved.is_relative_to(root) or not resolved.is_file():
+
+
+def get_user_profile_photo_stream(user: User | None) -> tuple[StoredObjectStream, str] | None:
+    """Open the authenticated user's profile photo stream from private storage."""
+    if user is None or not user.profile_photo_path:
         return None
-    return resolved
+    storage_key = user.profile_photo_path
+    if not _PHOTO_STORAGE_KEY_RE.match(storage_key):
+        return None
+    try:
+        stored = open_private_object(
+            namespace="profile_photos",
+            storage_key=storage_key,
+            local_dir=current_app.config.get("PROFILE_PHOTO_STORAGE_DIR"),
+            not_found_message="Profile photo not found.",
+            not_found_code="PHOTO_NOT_FOUND",
+        )
+    except StorageServiceError as err:
+        if err.status_code == 404:
+            return None
+        raise AuthServiceError(err.message, status_code=err.status_code, code=err.code) from err
+
+    mime = "image/png" if storage_key.lower().endswith(".png") else "image/jpeg"
+    return stored, mime
 
 
 def update_user_profile(user: User, payload: dict) -> User:
@@ -597,28 +630,22 @@ def upload_user_profile_photo(
             code="INVALID_FILE_TYPE",
         )
 
-    root = _resolve_profile_photo_root()
     new_key = f"{uuid.uuid4().hex}{validated.extension}"
-    target_path = (root / new_key).resolve()
-    if not target_path.is_relative_to(root):
-        raise AuthServiceError(
-            "Resolved storage path escapes private storage directory.",
-            status_code=400,
-            code="PATH_TRAVERSAL_REJECTED",
-        )
-
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    if hasattr(os, "O_BINARY"):
-        flags |= os.O_BINARY
-    fd = os.open(str(target_path), flags, 0o600)
+    local_dir = current_app.config.get("PROFILE_PHOTO_STORAGE_DIR")
     try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(raw_bytes)
-            handle.flush()
-            os.fsync(handle.fileno())
-    except Exception:
-        _remove_photo_quietly(target_path)
-        raise
+        put_private_object(
+            namespace="profile_photos",
+            storage_key=new_key,
+            content=raw_bytes,
+            content_type=validated.detected_mime_type,
+            local_dir=local_dir,
+        )
+    except StorageServiceError as err:
+        raise AuthServiceError(
+            err.message,
+            status_code=err.status_code,
+            code=err.code,
+        ) from err
 
     previous_key = user.profile_photo_path
     user.profile_photo_path = new_key
@@ -626,7 +653,11 @@ def upload_user_profile_photo(
         db.session.commit()
     except Exception as exc:
         db.session.rollback()
-        _remove_photo_quietly(target_path)
+        delete_private_object_quietly(
+            namespace="profile_photos",
+            storage_key=new_key,
+            local_dir=local_dir,
+        )
         raise AuthServiceError(
             "Unable to save profile photo.",
             status_code=500,
@@ -634,7 +665,11 @@ def upload_user_profile_photo(
         ) from exc
 
     if previous_key and previous_key != new_key:
-        _remove_photo_quietly(resolve_user_profile_photo_path(previous_key))
+        delete_private_object_quietly(
+            namespace="profile_photos",
+            storage_key=previous_key,
+            local_dir=local_dir,
+        )
     return user
 
 
@@ -651,5 +686,9 @@ def delete_user_profile_photo(user: User) -> User:
     user.profile_photo_path = None
     db.session.commit()
     if previous_key:
-        _remove_photo_quietly(resolve_user_profile_photo_path(previous_key))
+        delete_private_object_quietly(
+            namespace="profile_photos",
+            storage_key=previous_key,
+            local_dir=current_app.config.get("PROFILE_PHOTO_STORAGE_DIR"),
+        )
     return user

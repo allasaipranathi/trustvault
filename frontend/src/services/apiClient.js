@@ -24,7 +24,7 @@ export function registerUnauthorizedHandler(handler) {
  */
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 65000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -35,6 +35,7 @@ const apiClient = axios.create({
 async function ensureCsrfToken() {
   if (inMemoryCsrfToken) return inMemoryCsrfToken;
   const response = await axios.get(`${API_BASE_URL}/auth/csrf`, {
+    timeout: 65000,
     withCredentials: true,
     headers: { Accept: 'application/json' },
   });

@@ -1,6 +1,7 @@
 """Environment-based configuration classes for the TRUSTVAULT Flask backend."""
 
 import os
+import ssl
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -36,15 +37,57 @@ def build_mysql_uri() -> str:
     )
 
 
+def build_mysql_engine_options() -> dict:
+    """Build SQLAlchemy MySQL engine options including TLS/SSL for TiDB Cloud Starter."""
+    options: dict = {
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+    }
+
+    ssl_ca = os.getenv("DB_SSL_CA", "").strip()
+    ssl_mode = os.getenv("DB_SSL_MODE", "").strip().upper()
+    host = os.getenv("DB_HOST", "").strip().lower()
+    port = os.getenv("DB_PORT", "3306").strip()
+
+    if ssl_mode == "DISABLED":
+        return options
+
+    tls_enabled = (
+        bool(ssl_ca)
+        or ssl_mode in {"REQUIRED", "VERIFY_CA", "VERIFY_IDENTITY", "TRUE", "1"}
+        or host.endswith(".tidbcloud.com")
+        or port == "4000"
+    )
+    if not tls_enabled:
+        return options
+
+    resolved_ca = ssl_ca
+    if not resolved_ca:
+        linux_system_ca = Path("/etc/ssl/certs/ca-certificates.crt")
+        if linux_system_ca.is_file():
+            resolved_ca = str(linux_system_ca)
+
+    ssl_ctx = ssl.create_default_context(cafile=resolved_ca or None)
+    if ssl_mode == "REQUIRED":
+        ssl_ctx.check_hostname = False
+        ssl_ctx.verify_mode = ssl.CERT_NONE
+    elif ssl_mode == "VERIFY_CA":
+        ssl_ctx.check_hostname = False
+        ssl_ctx.verify_mode = ssl.CERT_REQUIRED
+    else:
+        ssl_ctx.check_hostname = True
+        ssl_ctx.verify_mode = ssl.CERT_REQUIRED
+
+    options["connect_args"] = {"ssl": ssl_ctx}
+    return options
+
+
 class BaseConfig:
     """Base configuration shared across all environments."""
 
     SECRET_KEY = os.getenv("SECRET_KEY", "")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        "pool_pre_ping": True,
-        "pool_recycle": 300,
-    }
+    SQLALCHEMY_ENGINE_OPTIONS = build_mysql_engine_options()
     JSON_SORT_KEYS = False
     CORS_ORIGINS = parse_cors_origins(os.getenv("CORS_ORIGINS"))
 
@@ -56,6 +99,16 @@ class BaseConfig:
     SESSION_COOKIE_SECURE = True
     SESSION_TTL_HOURS = int(os.getenv("SESSION_TTL_HOURS", "24"))
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_SIZE_BYTES", str(10 * 1024 * 1024)))
+
+    # Private Storage Settings ("local" for local dev/pytest, "s3" for Backblaze B2/S3 in production)
+    STORAGE_BACKEND = (os.getenv("STORAGE_BACKEND") or "local").strip().lower()
+    S3_ENDPOINT_URL = os.getenv("S3_ENDPOINT_URL", "").strip()
+    S3_REGION = os.getenv("S3_REGION", "").strip() or "us-west-004"
+    S3_BUCKET_NAME = os.getenv("S3_BUCKET_NAME", "").strip()
+    S3_ACCESS_KEY_ID = os.getenv("S3_ACCESS_KEY_ID", "").strip()
+    S3_SECRET_ACCESS_KEY = os.getenv("S3_SECRET_ACCESS_KEY", "").strip()
+    S3_KEY_PREFIX = os.getenv("S3_KEY_PREFIX", "").strip().strip("/")
+
     DOCUMENT_STORAGE_DIR = os.getenv("DOCUMENT_STORAGE_DIR") or str(
         Path(__file__).resolve().parents[1] / "storage" / "documents"
     )
@@ -87,11 +140,15 @@ class ProductionConfig(BaseConfig):
     @classmethod
     def validate(cls) -> None:
         """Fail fast at startup if required production environment variables are absent."""
-        missing = [
-            var
-            for var in ("SECRET_KEY", "DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD")
-            if not os.getenv(var)
-        ]
+        required = ["SECRET_KEY", "DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD"]
+        if (os.getenv("STORAGE_BACKEND") or "local").strip().lower() == "s3":
+            required.extend([
+                "S3_ENDPOINT_URL",
+                "S3_BUCKET_NAME",
+                "S3_ACCESS_KEY_ID",
+                "S3_SECRET_ACCESS_KEY",
+            ])
+        missing = [var for var in required if not os.getenv(var)]
         if missing:
             raise RuntimeError(
                 f"Missing required production environment variables: {', '.join(missing)}"
@@ -105,6 +162,7 @@ class TestingConfig(BaseConfig):
     TESTING = True
     SECRET_KEY = "isolated-test-secret-key"
     SESSION_COOKIE_SECURE = False
+    STORAGE_BACKEND = "local"
     SQLALCHEMY_DATABASE_URI = os.getenv("TEST_DATABASE_URI", "sqlite:///:memory:")
     SQLALCHEMY_ENGINE_OPTIONS = {}
     CORS_ORIGINS = ["http://localhost:5173"]

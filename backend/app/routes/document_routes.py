@@ -1,6 +1,6 @@
 """Authenticated document upload, listing, viewing, and downloading endpoints."""
 
-from flask import Blueprint, g, make_response, request, send_file
+from flask import Blueprint, g, request
 
 from app.security import (
     FileValidationError,
@@ -13,6 +13,7 @@ from app.services import (
     AuditServiceError,
     DocumentServiceError,
     ShareServiceError,
+    build_private_file_response,
     get_authorized_document_for_transfer,
     get_safe_served_mime_type,
     is_inline_view_supported,
@@ -99,24 +100,28 @@ def list_documents():
 
 def _authorize_and_audit_transfer(document_id: int, action: str):
     """Verify access first, then atomically record the audit event before streaming."""
-    document, file_path = get_authorized_document_for_transfer(
+    document, stored = get_authorized_document_for_transfer(
         g.current_user,
         document_id,
         action,
     )
     actor_role = get_document_actor_role(g.current_user, document)
-    record_audit_event(
-        action=action,
-        actor_id=g.current_user.id,
-        document_id=document.id,
-        metadata={
-            "outcome": "success",
-            "document_name": document.original_name,
-            "actor_role": actor_role,
-        },
-        commit=True,
-    )
-    return document, file_path
+    try:
+        record_audit_event(
+            action=action,
+            actor_id=g.current_user.id,
+            document_id=document.id,
+            metadata={
+                "outcome": "success",
+                "document_name": document.original_name,
+                "actor_role": actor_role,
+            },
+            commit=True,
+        )
+    except Exception:
+        stored.close()
+        raise
+    return document, stored
 
 
 @documents_bp.get("/<int:document_id>/view")
@@ -125,7 +130,7 @@ def _authorize_and_audit_transfer(document_id: int, action: str):
 def view_document(document_id: int):
     """Stream an authorized document securely with safe inline/attachment headers."""
     try:
-        document, file_path = _authorize_and_audit_transfer(document_id, "view")
+        document, stored = _authorize_and_audit_transfer(document_id, "view")
     except DocumentServiceError as err:
         return error_response(
             message=err.message,
@@ -143,15 +148,11 @@ def view_document(document_id: int):
     safe_name = sanitize_download_filename(document.original_name)
     inline_supported = is_inline_view_supported(safe_mime)
 
-    response = make_response(
-        send_file(
-            file_path,
-            mimetype=safe_mime,
-            as_attachment=not inline_supported,
-            download_name=safe_name,
-            conditional=False,
-            max_age=0,
-        )
+    response = build_private_file_response(
+        stored=stored,
+        mimetype=safe_mime,
+        as_attachment=not inline_supported,
+        download_name=safe_name,
     )
     disposition_type = "inline" if inline_supported else "attachment"
     response.headers["Content-Disposition"] = f'{disposition_type}; filename="{safe_name}"'
@@ -164,7 +165,7 @@ def view_document(document_id: int):
 def download_document(document_id: int):
     """Stream an authorized document securely as a file download attachment."""
     try:
-        document, file_path = _authorize_and_audit_transfer(document_id, "download")
+        document, stored = _authorize_and_audit_transfer(document_id, "download")
     except DocumentServiceError as err:
         return error_response(
             message=err.message,
@@ -181,15 +182,11 @@ def download_document(document_id: int):
     safe_mime = get_safe_served_mime_type(document.mime_type)
     safe_name = sanitize_download_filename(document.original_name)
 
-    response = make_response(
-        send_file(
-            file_path,
-            mimetype=safe_mime,
-            as_attachment=True,
-            download_name=safe_name,
-            conditional=False,
-            max_age=0,
-        )
+    response = build_private_file_response(
+        stored=stored,
+        mimetype=safe_mime,
+        as_attachment=True,
+        download_name=safe_name,
     )
     response.headers["Content-Disposition"] = f'attachment; filename="{safe_name}"'
     return _apply_transfer_security_headers(response)

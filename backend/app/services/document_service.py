@@ -18,6 +18,16 @@ from app.security.file_validation import (
     validate_upload_file,
 )
 from app.services.audit_service import AuditServiceError, record_audit_event
+from app.services.storage_service import (
+    StorageServiceError,
+    StoredObjectStream,
+    build_local_target_path,
+    delete_private_object_quietly,
+    open_private_object,
+    put_private_object,
+    resolve_existing_local_path,
+    resolve_local_storage_root,
+)
 
 INLINE_VIEW_MIME_TYPES = frozenset({
     "application/pdf",
@@ -44,31 +54,22 @@ class DocumentServiceError(Exception):
 
 def resolve_storage_root() -> Path:
     """Resolve and ensure the private backend document storage directory exists."""
-    configured = current_app.config.get("DOCUMENT_STORAGE_DIR")
-    if not configured:
-        raise DocumentServiceError(
-            "Document storage directory is not configured.",
-            status_code=500,
-            code="STORAGE_CONFIG_ERROR",
-        )
-    storage_root = Path(configured).resolve()
-    storage_root.mkdir(parents=True, exist_ok=True)
-    return storage_root
+    try:
+        return resolve_local_storage_root(current_app.config.get("DOCUMENT_STORAGE_DIR"))
+    except StorageServiceError as err:
+        raise DocumentServiceError(err.message, status_code=err.status_code, code=err.code) from err
 
 
 def build_random_storage_target(extension: str) -> tuple[str, Path]:
     """Generate a non-guessable UUID storage filename strictly inside the private root."""
-    storage_root = resolve_storage_root()
     storage_key = f"{uuid.uuid4().hex}{extension}"
-    target_path = (storage_root / storage_key).resolve()
-
-    if not target_path.is_relative_to(storage_root):
-        raise DocumentServiceError(
-            "Resolved storage path escapes private storage directory.",
-            status_code=400,
-            code="PATH_TRAVERSAL_REJECTED",
+    try:
+        target_path = build_local_target_path(
+            storage_key,
+            current_app.config.get("DOCUMENT_STORAGE_DIR"),
         )
-
+    except StorageServiceError as err:
+        raise DocumentServiceError(err.message, status_code=err.status_code, code=err.code) from err
     return storage_key, target_path
 
 
@@ -158,8 +159,22 @@ def upload_user_document(
         max_size_bytes=max_size_bytes,
     )
 
-    storage_key, target_path = build_random_storage_target(validated.extension)
-    _write_exclusive_file(target_path, raw_bytes)
+    storage_key = f"{uuid.uuid4().hex}{validated.extension}"
+    local_dir = current_app.config.get("DOCUMENT_STORAGE_DIR")
+    try:
+        put_private_object(
+            namespace="documents",
+            storage_key=storage_key,
+            content=raw_bytes,
+            content_type=validated.detected_mime_type,
+            local_dir=local_dir,
+        )
+    except StorageServiceError as err:
+        raise DocumentServiceError(
+            err.message,
+            status_code=err.status_code,
+            code=err.code,
+        ) from err
 
     document = Document(
         owner_id=owner.id,
@@ -189,7 +204,11 @@ def upload_user_document(
         db.session.commit()
     except (SQLAlchemyError, AuditServiceError) as exc:
         db.session.rollback()
-        _remove_file_quietly(target_path)
+        delete_private_object_quietly(
+            namespace="documents",
+            storage_key=storage_key,
+            local_dir=local_dir,
+        )
         raise DocumentServiceError(
             "Unable to save document metadata. Upload was rolled back.",
             status_code=500,
@@ -197,7 +216,11 @@ def upload_user_document(
         ) from exc
     except Exception:
         db.session.rollback()
-        _remove_file_quietly(target_path)
+        delete_private_object_quietly(
+            namespace="documents",
+            storage_key=storage_key,
+            local_dir=local_dir,
+        )
         raise
 
     return document
@@ -238,55 +261,23 @@ def get_safe_served_mime_type(mime_type: str | None) -> str:
 
 def resolve_document_file_path(document: Document) -> Path:
     """Safely resolve a document's file path inside DOCUMENT_STORAGE_DIR, blocking escapes."""
-    storage_root = resolve_storage_root()
-    storage_key = (document.storage_path or "").strip()
-
-    if (
-        not storage_key
-        or "\x00" in storage_key
-        or "/" in storage_key
-        or "\\" in storage_key
-        or ".." in storage_key
-        or not _STORAGE_KEY_RE.match(storage_key)
-    ):
-        raise DocumentServiceError(
-            "Invalid document storage reference.",
-            status_code=403,
-            code="INVALID_STORAGE_PATH",
+    try:
+        return resolve_existing_local_path(
+            storage_key=document.storage_path,
+            local_dir=current_app.config.get("DOCUMENT_STORAGE_DIR"),
+            not_found_message="Document file is unavailable.",
+            not_found_code="DOCUMENT_NOT_FOUND",
         )
-
-    candidate = storage_root / storage_key
-    if candidate.is_symlink():
-        raise DocumentServiceError(
-            "Access to symlinked storage paths is denied.",
-            status_code=403,
-            code="INVALID_STORAGE_PATH",
-        )
-
-    resolved_path = candidate.resolve(strict=False)
-    if not resolved_path.is_relative_to(storage_root) or resolved_path.parent != storage_root:
-        raise DocumentServiceError(
-            "Document path escapes the configured storage directory.",
-            status_code=403,
-            code="PATH_TRAVERSAL_REJECTED",
-        )
-
-    if not resolved_path.exists() or not resolved_path.is_file():
-        raise DocumentServiceError(
-            "Document file is unavailable.",
-            status_code=404,
-            code="DOCUMENT_NOT_FOUND",
-        )
-
-    return resolved_path
+    except StorageServiceError as err:
+        raise DocumentServiceError(err.message, status_code=err.status_code, code=err.code) from err
 
 
 def get_authorized_document_for_transfer(
     user: User | None,
     document_id: int,
     action: str,
-) -> tuple[Document, Path]:
-    """Fetch active document, enforce Phase 9 owner/admin authorization, and resolve safe path."""
+) -> tuple[Document, StoredObjectStream]:
+    """Fetch active document, enforce owner/admin/recipient authorization, and open stream."""
     from app.security.authorization import authorize_document_action
 
     if document_id is None or document_id <= 0:
@@ -307,7 +298,6 @@ def get_authorized_document_for_transfer(
             code="DOCUMENT_NOT_FOUND",
         )
 
-    # Phase 10 enables recipient access checks on active non-revoked shares.
     is_allowed = authorize_document_action(
         user,
         document,
@@ -322,8 +312,18 @@ def get_authorized_document_for_transfer(
             code="FORBIDDEN",
         )
 
-    file_path = resolve_document_file_path(document)
-    return document, file_path
+    try:
+        stored = open_private_object(
+            namespace="documents",
+            storage_key=document.storage_path,
+            local_dir=current_app.config.get("DOCUMENT_STORAGE_DIR"),
+            not_found_message="Document file is unavailable.",
+            not_found_code="DOCUMENT_NOT_FOUND",
+        )
+    except StorageServiceError as err:
+        raise DocumentServiceError(err.message, status_code=err.status_code, code=err.code) from err
+
+    return document, stored
 
 
 def soft_delete_document(owner: User | None, document_id: int) -> tuple[Document, bool]:

@@ -5,9 +5,16 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.cli import register_cli_commands
-from app.config import CONFIG_MAP, ProductionConfig, build_mysql_uri, parse_cors_origins
+from app.config import (
+    CONFIG_MAP,
+    ProductionConfig,
+    build_mysql_engine_options,
+    build_mysql_uri,
+    parse_cors_origins,
+)
 from app.extensions import cors, db, migrate
 from app.routes import register_blueprints
 from app.security import register_csrf_protection, register_security_headers
@@ -34,9 +41,27 @@ def create_app(config_name: str | None = None, config_overrides: dict | None = N
         dynamic_uri = build_mysql_uri()
         if dynamic_uri:
             flask_app.config["SQLALCHEMY_DATABASE_URI"] = dynamic_uri
+        flask_app.config["SQLALCHEMY_ENGINE_OPTIONS"] = build_mysql_engine_options()
         if os.getenv("SECRET_KEY"):
             flask_app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
         flask_app.config["CORS_ORIGINS"] = parse_cors_origins(os.getenv("CORS_ORIGINS"))
+        flask_app.config["STORAGE_BACKEND"] = (
+            os.getenv("STORAGE_BACKEND") or flask_app.config.get("STORAGE_BACKEND") or "local"
+        ).strip().lower()
+        for s3_var in (
+            "S3_ENDPOINT_URL",
+            "S3_REGION",
+            "S3_BUCKET_NAME",
+            "S3_ACCESS_KEY_ID",
+            "S3_SECRET_ACCESS_KEY",
+            "S3_KEY_PREFIX",
+        ):
+            if os.getenv(s3_var):
+                value = os.getenv(s3_var, "").strip()
+                if s3_var == "S3_KEY_PREFIX":
+                    value = value.strip("/")
+                flask_app.config[s3_var] = value
+
         if resolved_env == "development":
             flask_app.config["SESSION_COOKIE_SECURE"] = (
                 os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
@@ -51,6 +76,9 @@ def create_app(config_name: str | None = None, config_overrides: dict | None = N
 
     if resolved_env == "production" and not config_overrides:
         ProductionConfig.validate()
+
+    if resolved_env != "testing":
+        flask_app.wsgi_app = ProxyFix(flask_app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     # Initialize extensions
     db.init_app(flask_app)
