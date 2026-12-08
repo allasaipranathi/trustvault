@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="tvBrandGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#536DFE" />
+      <stop offset="100%" stop-color="#9565F5" />
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" rx="10" fill="url(#tvBrandGrad)" fill-opacity="0.16" />
+  <path
+    d="M20 7L30.5 11.6V19.6C30.5 26.2 26 32 20 33.6C14 32 9.5 26.2 9.5 19.6V11.6L20 7Z"
+    fill="url(#tvBrandGrad)"
+    fill-opacity="0.22"
+    stroke="url(#tvBrandGrad)"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <rect x="16" y="18.2" width="8" height="6.4" rx="1.6" fill="#FFFFFF" />
+  <path
+    d="M17.6 18.2V16.4C17.6 15.1 18.7 14 20 14C21.3 14 22.4 15.1 22.4 16.4V18.2"
+    stroke="#FFFFFF"
+    stroke-width="1.8"
+    stroke-linecap="round"
+  />
+</svg>

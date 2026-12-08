@@ -1,0 +1,93 @@
+# ==========================================================================
+# TRUSTVAULT Root .gitignore
+# Protects environment secrets, local virtualenvs, dependencies, build output,
+# private document/avatar storage, databases, logs, and OS/IDE artifacts.
+# ==========================================================================
+
+# Environment files (preserve .env.example templates with placeholders only)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+*.pyd
+*$py.class
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Node dependencies & frontend build output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+.vite/
+*.local
+
+# Private uploads, avatar storage & Flask instance data
+storage/
+backend/storage/
+uploads/
+private_storage/
+instance/
+backend/instance/
+
+# SQLite databases & database backups/dumps (keep essential schema & migration SQL trackable)
+*.db
+*.sqlite
+*.sqlite3
+*.sql
+*.bak
+*.dump
+backups/
+!**/schema.sql
+!backend/database/
+!backend/database/*.sql
+!backend/migrations/
+!backend/migrations/**/*.sql
+*dump*.sql
+*backup*.sql
+
+# Logs & temporary files
+*.log
+logs/
+tmp/
+.tmp/
+*.tmp
+*.temp
+*.swp
+*.swo
+
+# IDE & OS metadata files
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# Secrets, certificates & private keys
+*.pem
+*.key
+*.crt
+*.cer
+*.csr
+*.p12
+*.pfx
+*.jks
+*.secret
+secrets/

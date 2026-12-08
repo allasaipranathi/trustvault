@@ -1,0 +1,15 @@
+export { AdminDashboardPage } from './AdminDashboardPage';
+export { AuditLogsPage } from './AuditLogsPage';
+export { AuditTrailPage } from './AuditTrailPage';
+export { DashboardPage } from './DashboardPage';
+export { LoginPage } from './LoginPage';
+export { MyDocumentsPage } from './MyDocumentsPage';
+export { NotFoundPage } from './NotFoundPage';
+export { NotificationsPage } from './NotificationsPage';
+export { ProfilePage } from './ProfilePage';
+export { RegisterPage } from './RegisterPage';
+export { SettingsPage } from './SettingsPage';
+export { SharedAccessPage } from './SharedAccessPage';
+export { SharedByMePage } from './SharedByMePage';
+export { SharedWithMePage } from './SharedWithMePage';
+export { UploadDocumentPage } from './UploadDocumentPage';

@@ -1,0 +1,244 @@
+@layer components {
+  .tv-cyber-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(16, 28, 76, 0.92) 0%, #070b1d 54%, #03050f 100%);
+  }
+
+  /* Layer 1: Full-screen animated blue, cyan & purple aurora gradients */
+  .tv-cyber-bg__aurora {
+    position: absolute;
+    border-radius: var(--radius-full);
+    filter: blur(72px);
+    opacity: 0.6;
+    transform: translateZ(0);
+  }
+
+  .tv-cyber-bg__aurora--blue {
+    inline-size: 62vw;
+    block-size: 62vw;
+    min-inline-size: 420px;
+    min-block-size: 420px;
+    inset-block-start: -18%;
+    inset-inline-start: -8%;
+    background: radial-gradient(
+      circle,
+      rgba(54, 197, 232, 0.24) 0%,
+      rgba(83, 109, 254, 0.22) 45%,
+      transparent 72%
+    );
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: tv-aurora-drift-a 16s ease-in-out infinite alternate;
+    }
+  }
+
+  .tv-cyber-bg__aurora--purple {
+    inline-size: 58vw;
+    block-size: 58vw;
+    min-inline-size: 380px;
+    min-block-size: 380px;
+    inset-block-end: -22%;
+    inset-inline-end: -10%;
+    background: radial-gradient(
+      circle,
+      rgba(149, 101, 245, 0.25) 0%,
+      rgba(83, 109, 254, 0.16) 46%,
+      transparent 72%
+    );
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: tv-aurora-drift-b 18s ease-in-out infinite alternate;
+    }
+  }
+
+  .tv-cyber-bg__aurora--cyan {
+    inline-size: 44vw;
+    block-size: 44vw;
+    min-inline-size: 300px;
+    min-block-size: 300px;
+    inset-block-start: 28%;
+    inset-inline-start: 18%;
+    background: radial-gradient(
+      circle,
+      rgba(54, 197, 232, 0.2) 0%,
+      rgba(83, 109, 254, 0.12) 48%,
+      transparent 74%
+    );
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: tv-aurora-pulse 11s ease-in-out infinite;
+    }
+  }
+
+  /* Layer 2: Subtle moving cyber grid across entire viewport */
+  .tv-cyber-bg__grid {
+    position: absolute;
+    inset: -60px;
+    background-image:
+      linear-gradient(rgba(54, 197, 232, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(83, 109, 254, 0.08) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 85% 75% at 45% 48%, black 18%, transparent 88%);
+    opacity: 0.72;
+    translate: 0 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: tv-cyber-grid-scroll 20s linear infinite;
+    }
+  }
+
+  /* Layer 3: Soft light waves & occasional diagonal glow sweeps */
+  .tv-cyber-bg__wave {
+    position: absolute;
+    inset-block: -20%;
+    inline-size: 34vw;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(54, 197, 232, 0.07) 42%,
+      rgba(140, 240, 255, 0.13) 50%,
+      rgba(149, 101, 245, 0.06) 58%,
+      transparent 100%
+    );
+    transform: translateX(-60vw) skewX(-22deg);
+    opacity: 0;
+  }
+
+  .tv-cyber-bg__wave--one {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: tv-bg-wave-sweep 11s ease-in-out infinite;
+    }
+  }
+
+  .tv-cyber-bg__wave--two {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: tv-bg-wave-sweep 15s ease-in-out 5.5s infinite;
+    }
+  }
+
+  /* Layer 4: Floating digital particles & tiny glowing stars */
+  .tv-cyber-bg__particles {
+    position: absolute;
+    inset: 0;
+  }
+
+  .tv-cyber-particle {
+    position: absolute;
+    inset-inline-start: var(--px);
+    inset-block-start: var(--py);
+    inline-size: var(--psize);
+    block-size: var(--psize);
+    border-radius: var(--radius-full);
+    opacity: 0.6;
+    translate: 0 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: tv-particle-float var(--pdur, 6s) ease-in-out var(--pdelay, 0s) infinite;
+    }
+  }
+
+  .tv-cyber-particle--cyan {
+    background-color: #8cf0ff;
+    box-shadow: 0 0 10px 2px rgba(54, 197, 232, 0.72);
+  }
+
+  .tv-cyber-particle--blue {
+    background-color: #8ea2ff;
+    box-shadow: 0 0 10px 2px rgba(83, 109, 254, 0.72);
+  }
+
+  .tv-cyber-particle--purple {
+    background-color: #c9abff;
+    box-shadow: 0 0 10px 2px rgba(149, 101, 245, 0.7);
+  }
+
+  /* Layer 5: Large Centerpiece Holographic Shield & 3D Lock at Screen Center */
+  .tv-cyber-bg__centerpiece {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+  }
+
+  @media (max-width: 960px) {
+    .tv-cyber-bg__centerpiece {
+      inset-block-start: 50%;
+      inset-inline-start: 50%;
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  @keyframes tv-aurora-drift-a {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    100% {
+      transform: translate3d(5vw, 4vh, 0) scale(1.1);
+    }
+  }
+
+  @keyframes tv-aurora-drift-b {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    100% {
+      transform: translate3d(-5vw, -4vh, 0) scale(1.08);
+    }
+  }
+
+  @keyframes tv-aurora-pulse {
+    0%,
+    100% {
+      opacity: 0.42;
+      transform: scale(0.95);
+    }
+    50% {
+      opacity: 0.76;
+      transform: scale(1.08);
+    }
+  }
+
+  @keyframes tv-cyber-grid-scroll {
+    0% {
+      translate: 0 0;
+    }
+    100% {
+      translate: 48px 48px;
+    }
+  }
+
+  @keyframes tv-bg-wave-sweep {
+    0%,
+    35% {
+      transform: translateX(-50vw) skewX(-22deg);
+      opacity: 0;
+    }
+    55% {
+      opacity: 0.9;
+    }
+    80%,
+    100% {
+      transform: translateX(135vw) skewX(-22deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes tv-particle-float {
+    0%,
+    100% {
+      translate: 0 6px;
+      opacity: 0.35;
+    }
+    50% {
+      translate: 0 -14px;
+      opacity: 0.95;
+    }
+  }
+}

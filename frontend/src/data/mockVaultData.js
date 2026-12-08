@@ -1,0 +1,411 @@
+/**
+ * Representative frontend-only mock dataset for TRUSTVAULT UI previews.
+ * Kept strictly separate from Axios API service modules.
+ * Actual authentication, document permissions, storage, and audit records
+ * will be enforced by the Flask + MySQL backend.
+ */
+
+export const VAULT_METRICS = [
+  {
+    id: 'total-docs',
+    label: 'Total Documents',
+    value: '148',
+    description: 'Files stored in your vault',
+    change: '+12 added this month',
+    trend: 'positive',
+  },
+  {
+    id: 'shared-docs',
+    label: 'Shared Documents',
+    value: '24',
+    description: 'Active external and team shares',
+    change: '6 expiring within 48h',
+    trend: 'warning',
+  },
+  {
+    id: 'received-docs',
+    label: 'Received Documents',
+    value: '19',
+    description: 'Files shared with your account',
+    change: '3 new shares received',
+    trend: 'accent',
+  },
+  {
+    id: 'security-status',
+    label: 'Security Status',
+    value: 'Protected',
+    description: 'UI preview posture summary',
+    change: '0 unresolved security alerts',
+    trend: 'positive',
+  },
+];
+
+export const DOCUMENT_ACTIVITY_SERIES = [
+  { day: 'Mon', uploads: 8, views: 19, shares: 5 },
+  { day: 'Tue', uploads: 12, views: 26, shares: 7 },
+  { day: 'Wed', uploads: 6, views: 18, shares: 4 },
+  { day: 'Thu', uploads: 15, views: 34, shares: 11 },
+  { day: 'Fri', uploads: 19, views: 41, shares: 13 },
+  { day: 'Sat', uploads: 7, views: 15, shares: 3 },
+  { day: 'Sun', uploads: 10, views: 22, shares: 6 },
+];
+
+export const DOCUMENT_UPLOAD_STATS = [
+  { label: 'Uploads (7 Days)', value: '77', note: '+14% vs prior week' },
+  { label: 'Average File Size', value: '3.9 MB', note: 'Max cap 50 MB' },
+  { label: 'Top File Format', value: 'PDF', note: '54% of vault files' },
+  { label: 'Peak Activity Day', value: 'Friday', note: '41 views / 19 uploads' },
+];
+
+export const MY_DOCUMENTS = [
+  {
+    id: 'DOC-9041',
+    name: 'Q4_Enterprise_Security_Architecture.pdf',
+    fileType: 'PDF',
+    size: '4.8 MB',
+    uploadDate: '2026-12-05',
+    daysAgo: 0,
+    owner: 'Elena Vance',
+    classification: 'Confidential',
+    sharingStatus: 'Shared',
+    sharesCount: 4,
+    previewSummary:
+      'Architecture specification covering network segmentation, key lifecycle policies, and service boundaries.',
+  },
+  {
+    id: 'DOC-9039',
+    name: 'Zero_Trust_Network_Topology.png',
+    fileType: 'PNG',
+    size: '2.4 MB',
+    uploadDate: '2026-12-04',
+    daysAgo: 1,
+    owner: 'Elena Vance',
+    classification: 'Internal',
+    sharingStatus: 'Shared',
+    sharesCount: 2,
+    previewSummary:
+      'High-resolution diagram illustrating DMZ isolation, API gateway routing, and audit sink pipelines.',
+  },
+  {
+    id: 'DOC-9038',
+    name: 'SOC2_TypeII_Compliance_Evidence_Pack.zip',
+    fileType: 'ZIP',
+    size: '18.2 MB',
+    uploadDate: '2026-12-03',
+    daysAgo: 2,
+    owner: 'Elena Vance',
+    classification: 'Restricted',
+    sharingStatus: 'Shared',
+    sharesCount: 2,
+    previewSummary:
+      'Compliance evidence bundle containing control attestations, access review exports, and change logs.',
+  },
+  {
+    id: 'DOC-9032',
+    name: 'Master_Services_Agreement_2026.docx',
+    fileType: 'DOCX',
+    size: '1.4 MB',
+    uploadDate: '2026-12-01',
+    daysAgo: 4,
+    owner: 'Elena Vance',
+    classification: 'Confidential',
+    sharingStatus: 'Expiring Soon',
+    sharesCount: 6,
+    previewSummary:
+      'Executed legal agreement detailing SLA commitments, confidentiality clauses, and data processing terms.',
+  },
+  {
+    id: 'DOC-9025',
+    name: 'Quarterly_Access_Matrix_2026.xlsx',
+    fileType: 'XLSX',
+    size: '1.7 MB',
+    uploadDate: '2026-11-24',
+    daysAgo: 11,
+    owner: 'Elena Vance',
+    classification: 'Internal',
+    sharingStatus: 'Shared',
+    sharesCount: 3,
+    previewSummary:
+      'Role-based access matrix mapping department groups to document repository permissions.',
+  },
+  {
+    id: 'DOC-9019',
+    name: 'Executive_Signoff_Scan_2026.jpg',
+    fileType: 'JPG',
+    size: '1.9 MB',
+    uploadDate: '2026-11-18',
+    daysAgo: 17,
+    owner: 'Elena Vance',
+    classification: 'Restricted',
+    sharingStatus: 'Private',
+    sharesCount: 0,
+    previewSummary:
+      'Scanned authorization sheet signed by executive compliance sponsor for annual audit archive.',
+  },
+  {
+    id: 'DOC-9012',
+    name: 'Zero_Trust_Key_Rotation_Policy.pdf',
+    fileType: 'PDF',
+    size: '920 KB',
+    uploadDate: '2026-10-29',
+    daysAgo: 37,
+    owner: 'Elena Vance',
+    classification: 'Internal',
+    sharingStatus: 'Private',
+    sharesCount: 0,
+    previewSummary:
+      'Engineering standard defining 90-day key rotation schedules and incident revocation runbooks.',
+  },
+];
+
+export const SHARED_WITH_ME = [
+  {
+    id: 'SHM-401',
+    name: 'Board_Audit_Committee_Briefing.pdf',
+    fileType: 'PDF',
+    ownerName: 'Marcus Chen',
+    ownerEmail: 'm.chen@acmecorp.io',
+    permission: 'VIEW',
+    sharedDate: '2026-12-04',
+    expiresAt: '2026-12-12',
+    size: '3.6 MB',
+    previewSummary:
+      'Quarterly audit summary prepared for committee review. Download button is disabled in UI for VIEW permission.',
+  },
+  {
+    id: 'SHM-402',
+    name: 'Cloud_Infrastructure_PenTest_Report.pdf',
+    fileType: 'PDF',
+    ownerName: 'Priya Nair',
+    ownerEmail: 'priya.nair@secops.dev',
+    permission: 'DOWNLOAD',
+    sharedDate: '2026-12-03',
+    expiresAt: '2026-12-09',
+    size: '6.4 MB',
+    previewSummary:
+      'External penetration testing report covering API endpoints, TLS posture, and remediation verification.',
+  },
+  {
+    id: 'SHM-403',
+    name: 'Legal_Data_Processing_Addendum.docx',
+    fileType: 'DOCX',
+    ownerName: 'Hannah Brooks',
+    ownerEmail: 'hannah@northstarlegal.com',
+    permission: 'VIEW',
+    sharedDate: '2026-11-30',
+    expiresAt: '2027-01-05',
+    size: '1.1 MB',
+    previewSummary:
+      'Standard contractual addendum governing subprocessors and regional data residency requirements.',
+  },
+  {
+    id: 'SHM-404',
+    name: 'Incident_Response_Playbook_v4.xlsx',
+    fileType: 'XLSX',
+    ownerName: 'David Alvarez',
+    ownerEmail: 'd.alvarez@trustvault.io',
+    permission: 'DOWNLOAD',
+    sharedDate: '2026-11-25',
+    expiresAt: 'No Expiry',
+    size: '2.8 MB',
+    previewSummary:
+      'Triage matrix, escalation contacts, and post-incident communication checklist for security operations.',
+  },
+];
+
+export const SHARED_ACCESS_RULES = [
+  {
+    id: 'ACC-710',
+    documentName: 'Q4_Enterprise_Security_Architecture.pdf',
+    recipientEmail: 'audit-team@kpmg-partner.com',
+    permissionType: 'VIEW',
+    sharedDate: '2026-12-05',
+    expiresIn: '4 days',
+    status: 'Active',
+  },
+  {
+    id: 'ACC-711',
+    documentName: 'Master_Services_Agreement_2026.docx',
+    recipientEmail: 'counsel@horizonventures.io',
+    permissionType: 'DOWNLOAD',
+    sharedDate: '2026-12-02',
+    expiresIn: '18 hours',
+    status: 'Expiring Soon',
+  },
+  {
+    id: 'ACC-712',
+    documentName: 'Zero_Trust_Network_Topology.png',
+    recipientEmail: 'compliance@enterprise-client.org',
+    permissionType: 'DOWNLOAD',
+    sharedDate: '2026-12-04',
+    expiresIn: '14 days',
+    status: 'Active',
+  },
+  {
+    id: 'ACC-713',
+    documentName: 'Quarterly_Access_Matrix_2026.xlsx',
+    recipientEmail: 'sec-review@externalvendor.co',
+    permissionType: 'VIEW',
+    sharedDate: '2026-11-24',
+    expiresIn: 'Revoked',
+    status: 'Revoked',
+  },
+];
+
+export const AUDIT_LOGS = [
+  {
+    id: 'LOG-8828',
+    timestamp: '2026-12-05 18:10:04',
+    actor: 'Elena Vance',
+    eventType: 'login',
+    action: 'User Login',
+    document: 'Workspace Session #4092',
+    ipAddress: '192.168.14.88',
+    status: 'Success',
+    hash: 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3',
+    hashVerified: true,
+  },
+  {
+    id: 'LOG-8827',
+    timestamp: '2026-12-05 17:42:08',
+    actor: 'Elena Vance',
+    eventType: 'upload',
+    action: 'Document Upload',
+    document: 'Q4_Enterprise_Security_Architecture.pdf',
+    ipAddress: '192.168.14.88',
+    status: 'Success',
+    hash: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
+    hashVerified: true,
+  },
+  {
+    id: 'LOG-8826',
+    timestamp: '2026-12-05 16:18:45',
+    actor: 'Elena Vance',
+    eventType: 'share',
+    action: 'Document Shared',
+    document: 'Q4_Enterprise_Security_Architecture.pdf',
+    ipAddress: '192.168.14.88',
+    status: 'Success',
+    hash: '7c211433f02071597741e6ff5a8ea34789abbf43c1a2d4e89a0c7f2e3b4c5d6e',
+    hashVerified: true,
+  },
+  {
+    id: 'LOG-8825',
+    timestamp: '2026-12-05 15:09:14',
+    actor: 'priya.nair@secops.dev',
+    eventType: 'download',
+    action: 'Document Download',
+    document: 'Cloud_Infrastructure_PenTest_Report.pdf',
+    ipAddress: '10.42.19.104',
+    status: 'Success',
+    hash: '2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae',
+    hashVerified: true,
+  },
+  {
+    id: 'LOG-8824',
+    timestamp: '2026-12-05 14:41:09',
+    actor: 'counsel@horizonventures.io',
+    eventType: 'view',
+    action: 'Document View',
+    document: 'Master_Services_Agreement_2026.docx',
+    ipAddress: '172.58.110.19',
+    status: 'Success',
+    hash: '4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a',
+    hashVerified: true,
+  },
+  {
+    id: 'LOG-8823',
+    timestamp: '2026-12-05 11:29:47',
+    actor: 'unknown-client',
+    eventType: 'blocked',
+    action: 'Blocked Access Attempt',
+    document: 'SOC2_TypeII_Compliance_Evidence_Pack.zip',
+    ipAddress: '203.0.113.42',
+    status: 'Blocked',
+    hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    hashVerified: true,
+  },
+  {
+    id: 'LOG-8822',
+    timestamp: '2026-12-04 19:15:33',
+    actor: 'Elena Vance',
+    eventType: 'revoke',
+    action: 'Access Revoked',
+    document: 'Quarterly_Access_Matrix_2026.xlsx',
+    ipAddress: '192.168.14.88',
+    status: 'Warning',
+    hash: 'd4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35',
+    hashVerified: true,
+  },
+  {
+    id: 'LOG-8821',
+    timestamp: '2026-12-04 15:02:18',
+    actor: 'Elena Vance',
+    eventType: 'delete',
+    action: 'Document Deleted',
+    document: 'Legacy_Vendor_Onboarding_Draft.pdf',
+    ipAddress: '192.168.14.88',
+    status: 'Success',
+    hash: '4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce',
+    hashVerified: true,
+  },
+];
+
+export const STORAGE_BREAKDOWN = [
+  { id: 'pdf', label: 'PDF Documents', size: '9.6 GB', percent: 19, tone: 'blue' },
+  { id: 'zip', label: 'Archives & Images', size: '6.2 GB', percent: 12, tone: 'lavender' },
+  { id: 'office', label: 'DOCX & Spreadsheets', size: '2.6 GB', percent: 6, tone: 'cyan' },
+];
+
+export const ADMIN_USER_STATS = [
+  { label: 'Total Registered Users', value: '342', description: 'Provisioned accounts', change: '+18 this month', trend: 'positive' },
+  { label: 'Active Users (24h)', value: '189', description: 'Recent workspace activity', change: '55% daily engagement', trend: 'accent' },
+  { label: 'MFA Enrolled', value: '318', description: 'Multi-factor configured', change: '93% compliance rate', trend: 'positive' },
+  { label: 'Suspended / Locked', value: '4', description: 'Accounts under review', change: '2 pending review', trend: 'warning' },
+];
+
+export const ADMIN_DOCUMENT_STATS = [
+  { label: 'Total Vault Documents', value: '4,892', detail: '142.6 GB stored' },
+  { label: 'Active External Shares', value: '316', detail: '41 expiring within 48h' },
+  { label: 'Downloads (Last 7d)', value: '1,104', detail: 'All logged with SHA-256' },
+  { label: 'Blocked Access Attempts', value: '12', detail: 'Down 25% vs last week' },
+];
+
+export const ADMIN_USER_DIRECTORY = [
+  {
+    id: 'USR-101',
+    name: 'Elena Vance',
+    email: 'elena.vance@trustvault.io',
+    role: 'Security Architect',
+    docsCount: 148,
+    mfaStatus: 'Enabled',
+    accountStatus: 'Active',
+  },
+  {
+    id: 'USR-102',
+    name: 'Marcus Chen',
+    email: 'm.chen@acmecorp.io',
+    role: 'Compliance Lead',
+    docsCount: 94,
+    mfaStatus: 'Enabled',
+    accountStatus: 'Active',
+  },
+  {
+    id: 'USR-103',
+    name: 'Priya Nair',
+    email: 'priya.nair@secops.dev',
+    role: 'PenTest Engineer',
+    docsCount: 62,
+    mfaStatus: 'Enabled',
+    accountStatus: 'Active',
+  },
+  {
+    id: 'USR-104',
+    name: 'Liam O’Connor',
+    email: 'liam.oconnor@partner.org',
+    role: 'External Auditor',
+    docsCount: 11,
+    mfaStatus: 'Pending',
+    accountStatus: 'Review',
+  },
+];
