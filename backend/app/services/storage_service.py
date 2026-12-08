@@ -166,6 +166,9 @@ def get_s3_client_and_bucket() -> tuple[Any, str]:
         aws_secret_access_key=secret_key,
         config=BotoConfig(
             signature_version="s3v4",
+            s3={"addressing_style": "path"},
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
             connect_timeout=10,
             read_timeout=60,
             retries={"max_attempts": 2, "mode": "standard"},
