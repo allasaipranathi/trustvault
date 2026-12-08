@@ -22,3 +22,9 @@ storage/
 *.db
 *.sqlite3
 *.log
+
+# Certificates & private keys
+certs/
+*.pem
+*.crt
+*.key

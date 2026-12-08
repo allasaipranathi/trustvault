@@ -62,7 +62,13 @@ def build_mysql_engine_options() -> dict:
         return options
 
     resolved_ca = ssl_ca
-    if not resolved_ca:
+    if resolved_ca:
+        ca_path = Path(resolved_ca)
+        if not ca_path.is_absolute() and not ca_path.is_file():
+            backend_relative = Path(__file__).resolve().parents[1] / ca_path
+            if backend_relative.is_file():
+                resolved_ca = str(backend_relative)
+    else:
         linux_system_ca = Path("/etc/ssl/certs/ca-certificates.crt")
         if linux_system_ca.is_file():
             resolved_ca = str(linux_system_ca)

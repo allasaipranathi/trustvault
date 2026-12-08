@@ -81,6 +81,8 @@ ehthumbs.db
 desktop.ini
 
 # Secrets, certificates & private keys
+certs/
+backend/certs/
 *.pem
 *.key
 *.crt
